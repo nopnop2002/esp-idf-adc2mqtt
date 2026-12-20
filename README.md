@@ -104,8 +104,8 @@ The topic format is json.
 ![config-adc-4](https://github.com/nopnop2002/esp-idf-adc2mqtt/assets/6020549/b9e44807-405f-44f1-9ad3-146ff91e4477)
 
 # ADC Attenuation   
-This project uses ADC_ATTEN_DB_11(11dB) for attenuation.   
-11dB attenuation (ADC_ATTEN_DB_11) gives full-scale voltage 3.9V.   
+This project uses ADC_ATTEN_DB_12(12dB) for attenuation.   
+12dB attenuation (ADC_ATTEN_DB_12) gives full-scale voltage 3.9V.   
 But the range that can be measured accurately is as follows:   
 - Measurable input voltage range for ESP32 is 150 mV ~ 2450 mV.   
 - Measurable input voltage range for ESP32S2 is 0 mV ~ 2500 mV.   
