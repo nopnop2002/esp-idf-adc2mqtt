@@ -28,15 +28,9 @@ EventGroupHandle_t mqtt_status_event_group;
 
 extern QueueHandle_t xQueuePublish;
 
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
-#else
-static esp_err_t mqtt_event_handler(esp_mqtt_event_handle_t event)
-#endif
 {
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_event_handle_t event = event_data;
-#endif
 	switch (event->event_id) {
 		case MQTT_EVENT_CONNECTED:
 			ESP_LOGI(TAG, "MQTT_EVENT_CONNECTED");
@@ -65,9 +59,6 @@ static esp_err_t mqtt_event_handler(esp_mqtt_event_handle_t event)
 			ESP_LOGI(TAG, "Other event id:%d", event->event_id);
 			break;
 	}
-#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 0, 0)
-	return ESP_OK;
-#endif
 }
 
 esp_err_t query_mdns_host(const char * host_name, char *ip);
@@ -101,7 +92,6 @@ void mqtt_pub(void *pvParameters)
 	sprintf(uri, "mqtt://%s", ip);
 	ESP_LOGI(TAG, "uri=[%s]", uri);
 
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_client_config_t mqtt_cfg = {
 		.broker.address.uri = uri,
 		.broker.address.port = 1883,
@@ -111,25 +101,10 @@ void mqtt_pub(void *pvParameters)
 #endif
 		.credentials.client_id = client_id
 	};
-#else
-	esp_mqtt_client_config_t mqtt_cfg = {
-		.uri = uri,
-		.port = 1883, 
-		.event_handle = mqtt_event_handler,
-#if CONFIG_BROKER_AUTHENTICATION
-		.username = CONFIG_AUTHENTICATION_USERNAME,
-		.password = CONFIG_AUTHENTICATION_PASSWORD,
-#endif
-		.client_id = client_id
-	};
-#endif
 
 
 	esp_mqtt_client_handle_t mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
-
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_client_register_event(mqtt_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
-#endif
 
 	esp_mqtt_client_start(mqtt_client);
 	xEventGroupWaitBits(mqtt_status_event_group, MQTT_CONNECTED_BIT, false, true, portMAX_DELAY);
@@ -165,6 +140,7 @@ void mqtt_pub(void *pvParameters)
 				cJSON_Delete(root);
 				//int msg_id = esp_mqtt_client_publish(mqtt_client, topic, my_json_string, 0, 1, 0);
 				//ESP_LOGI(TAG, "sent publish successful, msg_id=%d", msg_id);
+				ESP_LOGI(TAG, "topic=%s", topic);
 				esp_mqtt_client_publish(mqtt_client, topic, my_json_string, 0, 1, 0);
 				cJSON_free(my_json_string);
 #else
@@ -177,12 +153,14 @@ void mqtt_pub(void *pvParameters)
 				ESP_LOGI(TAG, "adc_channel2=%d adc_gpio2=%d adc_value2=%d", adcBuf.adc_channel2, adcBuf.adc_gpio2, adcBuf.adc_value2);
 				sprintf(topic, "%s/adc2", CONFIG_MQTT_PUB_TOPIC);
 				sprintf(payload, "%d", adcBuf.adc_value2);
+				ESP_LOGI(TAG, "topic=%s", topic);
 				esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 0);
 #endif
 #if CONFIG_ENABLE_ADC3
 				ESP_LOGI(TAG, "adc_channel3=%d adc_gpio3=%d adc_value3=%d", adcBuf.adc_channel3, adcBuf.adc_gpio3, adcBuf.adc_value3);
 				sprintf(topic, "%s/adc3", CONFIG_MQTT_PUB_TOPIC);
 				sprintf(payload, "%d", adcBuf.adc_value3);
+				ESP_LOGI(TAG, "topic=%s", topic);
 				esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 0);
 #endif
 
